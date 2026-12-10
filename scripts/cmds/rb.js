@@ -1,4 +1,4 @@
-Cmd install rb.js 
+
 "use strict";
 
 const fs = require("fs-extra");
