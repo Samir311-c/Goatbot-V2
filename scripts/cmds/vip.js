@@ -1,85 +1,70 @@
-const { config } = global.GoatBot;
-const { writeFileSync } = require("fs-extra");
+const avatarEffects = ["avatar_love", "avatar_anger", "avatar_laugh", "avatar_cry"];
 
-module.exports = {
-        config: {
-                name: "vip",
-                version: "1.7",
-                author: "MahMUD",
-                countDown: 5,
-                role: 2,
-                description: {
-                        bn: "VIP ইউজার যোগ, অপসারণ বা তালিকা দেখুন",
-                        en: "Add, remove, or list VIP users"
-                },
-                category: "owner",
-                guide: { bn: '{pn} add/remove/list [ID/@tag]', en: '{pn} add/remove/list [ID/@tag]' }
-        },
+const withEffect = (body) => ({
+  body,
+  effect: avatarEffects[Math.floor(Math.random() * avatarEffects.length)]
+});
 
-        langs: {
-                bn: {
-                        added: "🌟 | সফলভাবে %1 জনকে VIP রোল দেওয়া হয়েছে:\n%2",
-                        already: "\n⚠️ | %1 জন আগে থেকেই VIP ছিল:\n%2",
-                        missingAdd: "⚠️ | বেবি, VIP করতে আইডি দিন অথবা ট্যাগ করুন!",
-                        removed: "🚫 | সফলভাবে %1 জনের VIP রোল সরানো হয়েছে:\n%2",
-                        notIn: "⚠️ | %1 জন VIP তালিকায় ছিল না:\n%2",
-                        list: "🌟 | VIP ইউজার তালিকা:\n\n%1"
-                },
-                en: {
-                        added: "🌟 | Added VIP role for %1 users:\n%2",
-                        already: "\n⚠️ | %1 users already have VIP role:\n%2",
-                        missingAdd: "⚠️ | Provide ID or tag to add VIP!",
-                        removed: "🚫 | Removed VIP role for %1 users:\n%2",
-                        notIn: "⚠️ | %1 users were not in VIP list:\n%2",
-                        list: "🌟 | VIP Users List:\n\n%1"
-                }
-        },
+// Sends with effect; falls back to a plain message only if the effect fails
+const sendFx = async (message, body) => {
+  try {
+    return await message.reply(withEffect(body));
+  } catch (e) {
+    try {
+      return await message.reply(body);
+    } catch (e2) {
+      return null;
+    }
+  }
+};
 
-        onStart: async function ({ api, message, args, usersData, event, getLang }) {
-                const action = args[0]?.toLowerCase();
-                const { threadID, messageID } = event;
-                if (!config.vipUser) config.vipUser = [];
+module.exports.config = {
+  name: "daily",
+  aliases: ["claim"],
+  version: "1.1",
+  author: "MOHAMMAD AKASH",
+  countDown: 5,
+  role: 0,
+  shortDescription: "Claim daily reward",
+  category: "economy"
+};
 
-                switch (action) {
-                        case "add": {
-                                if (args[1] || event.messageReply) {
-                                        let uids = Object.keys(event.mentions).length > 0 ? Object.keys(event.mentions) : 
-                                                   event.messageReply ? [event.messageReply.senderID] : args.filter(arg => !isNaN(arg));
+module.exports.onStart = async function ({ message, event, usersData }) {
+  const { senderID } = event;
 
-                                        const notInIds = [], inIds = [];
-                                        for (const uid of uids) config.vipUser.includes(uid) ? inIds.push(uid) : notInIds.push(uid);
+  const cooldown = 24 * 60 * 60 * 1000; // 24h
+  const reward = Math.floor(Math.random() * 5000) + 1000;
 
-                                        config.vipUser.push(...notInIds);
-                                        const getNames = await Promise.all(uids.map(uid => usersData.getName(uid).then(name => ({ uid, name }))));
-                                        writeFileSync(global.client.dirConfig, JSON.stringify(config, null, 2));
+  const userData = await usersData.get(senderID);
+  if (!userData.data) userData.data = {};
 
-                                        const response = (notInIds.length > 0 ? getLang("added", notInIds.length, getNames.filter(u => notInIds.includes(u.uid)).map(({ uid, name }) => `• ${name} (${uid})`).join("\n")) : "")
-                                                + (inIds.length > 0 ? getLang("already", inIds.length, getNames.filter(u => inIds.includes(u.uid)).map(({ uid, name }) => `• ${name} (${uid})`).join("\n")) : "");
-                                        return api.sendMessage(response, threadID, messageID);
-                                } else return api.sendMessage(getLang("missingAdd"), threadID, messageID);
-                        }
-                        case "remove": {
-                                if (args[1] || event.messageReply) {
-                                        let uids = Object.keys(event.mentions).length > 0 ? Object.keys(event.mentions) : 
-                                                   event.messageReply ? [event.messageReply.senderID] : args.filter(arg => !isNaN(arg));
+  const lastClaim = userData.data.lastDaily || 0;
+  const now = Date.now();
 
-                                        const inIds = [], notInIds = [];
-                                        for (const uid of uids) config.vipUser.includes(uid) ? inIds.push(uid) : notInIds.push(uid);
+  if (now - lastClaim < cooldown) {
+    const remaining = cooldown - (now - lastClaim);
+    const hours = Math.floor(remaining / (1000 * 60 * 60));
+    const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
 
-                                        for (const uid of inIds) config.vipUser.splice(config.vipUser.indexOf(uid), 1);
-                                        const getNames = await Promise.all(uids.map(uid => usersData.getName(uid).then(name => ({ uid, name }))));
-                                        writeFileSync(global.client.dirConfig, JSON.stringify(config, null, 2));
+    return sendFx(
+      message,
+      `⏳ You already claimed your daily reward!\n🕒 Come back after ${hours}h ${minutes}m`
+    );
+  }
 
-                                        const response = (inIds.length > 0 ? getLang("removed", inIds.length, getNames.filter(u => inIds.includes(u.uid)).map(({ uid, name }) => `• ${name} (${uid})`).join("\n")) : "")
-                                                + (notInIds.length > 0 ? getLang("notIn", notInIds.length, getNames.filter(u => notInIds.includes(u.uid)).map(({ uid, name }) => `• ${name} (${uid})`).join("\n")) : "");
-                                        return api.sendMessage(response, threadID, messageID);
-                                } else return api.sendMessage(getLang("missingAdd"), threadID, messageID);
-                        }
-                        case "list": {
-                                const getNames = await Promise.all(config.vipUser.map(uid => usersData.getName(uid).then(name => ({ uid, name }))));
-                                return api.sendMessage(getLang("list", getNames.map(({ uid, name }) => `• ${name}\n  └ ID: ${uid}`).join("\n\n")), threadID, messageID);
-                        }
-                        default: return message.SyntaxError();
-                }
-        }
+  const currentMoney = userData.data.money || 0;
+  const newBalance = currentMoney + reward;
+
+  await usersData.set(senderID, {
+    data: {
+      ...userData.data,
+      money: newBalance,
+      lastDaily: now
+    }
+  });
+
+  return sendFx(
+    message,
+    `🎁 Daily Reward Claimed!\n\n💵 Reward: ${reward}$\n🏦 New Balance: ${newBalance}$`
+  );
 };
