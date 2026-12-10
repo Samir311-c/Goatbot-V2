@@ -1,56 +1,79 @@
+const effectNames = [
+	"love", "gift_wrap", "celebration", "fire", "halloween",
+	"nom_nom_dash", "new_years", "valentines_day", "anti_valentines",
+	"avatar_love", "avatar_anger", "avatar_laugh", "avatar_cry"
+];
 
-const AllEffect = (() => {
-  const colors = {
-    success: "#22c55e", error: "#ef4444",
-    warning: "#f59e0b", info: "#3b82f6"
-  };
-  const effects = {
-    fade:   [{ opacity: 0 }, { opacity: 1 }],
-    slide:  [{ transform: "translateY(-60px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-    zoom:   [{ transform: "scale(0)" }, { transform: "scale(1)" }],
-    bounce: [{ transform: "translateY(-80px)" }, { transform: "translateY(10px)" }, { transform: "none" }],
-    shake:  [{ transform: "translateX(-15px)" }, { transform: "translateX(15px)" },
-             { transform: "translateX(-8px)" }, { transform: "none" }],
-    flip:   [{ transform: "rotateX(90deg)", opacity: 0 }, { transform: "none", opacity: 1 }]
-  };
+async function sendEffect({ api, event, message, effect, body, getLang }) {
+	api.setMessageReaction("⏳", event.messageID, () => { }, true);
+	try {
+		await message.reply({ body: body || " ", effect });
+		api.setMessageReaction("✅", event.messageID, () => { }, true);
+	}
+	catch (err) {
+		api.setMessageReaction("❌", event.messageID, () => { }, true);
+		return message.reply(getLang("error", err.message || JSON.stringify(err)));
+	}
+}
 
-  let box;
-  function container() {
-    if (!box) {
-      box = document.createElement("div");
-      Object.assign(box.style, {
-        position: "fixed", top: "16px", left: 0, right: 0, zIndex: 9999,
-        display: "flex", flexDirection: "column", alignItems: "center",
-        gap: "8px", pointerEvents: "none"
-      });
-      document.body.appendChild(box);
-    }
-    return box;
-  }
+module.exports = {
+	config: {
+		name: "alleffect",
+		version: "1.1",
+		author: "Neoaz 🐊",
+		countDown: 5,
+		role: 0,
+		description: {
+			en: "Send a message with a Messenger effect (works in all chats, no prefix needed)"
+		},
+		category: "fun",
+		guide: {
+			en: "   {pn} <effect> <message>"
+				+ "\n   {pn} list: show all available effects"
+				+ "\n   Example: {pn} fire hello"
+				+ "\n   No prefix: fire hello"
+		}
+	},
 
-  function show(text, type = "info", effect = "fade", ms = 3000) {
-    const el = document.createElement("div");
-    el.textContent = text;
-    Object.assign(el.style, {
-      padding: "12px 20px", borderRadius: "8px", color: "#fff",
-      background: colors[type] || colors.info, fontFamily: "sans-serif",
-      boxShadow: "0 4px 12px rgba(0,0,0,.25)"
-    });
-    container().appendChild(el);
-    el.animate(effects[effect] || effects.fade, { duration: 450, easing: "ease-out" });
-    setTimeout(() => {
-      el.animate([{ opacity: 1 }, { opacity: 0 }], 300).onfinish = () => el.remove();
-    }, ms);
-  }
+	langs: {
+		en: {
+			list: "Available effects:\n%1",
+			missingText: "Please enter the message to send with the effect",
+			unknownEffect: "Unknown effect \"%1\", use {pn} list to view available effects",
+			error: "An error occurred: %1"
+		}
+	},
 
-  // Shortcuts: AllEffect.success("Saved!", "bounce")
-  const api = { show, effects: Object.keys(effects) };
-  Object.keys(colors).forEach(t => api[t] = (msg, eff, ms) => show(msg, t, eff, ms));
-  // Demo: play every type with every effect
-  api.all = () => {
-    let i = 0;
-    Object.keys(colors).forEach(t =>
-      api.effects.forEach(e => setTimeout(() => show(`${t} + ${e}`, t, e), i++ * 400)));
-  };
-  return api;
-})();
+	// Command mode: {prefix}alleffect <effect> <message>
+	onStart: async function ({ api, args, event, message, getLang }) {
+		if (!args[0] || args[0] == "list")
+			return message.reply(getLang("list", effectNames.join(", ")));
+
+		const effect = args[0].toLowerCase();
+		if (!effectNames.includes(effect))
+			return message.reply(getLang("unknownEffect", effect));
+
+		const isAvatar = effect.startsWith("avatar_");
+		const body = args.slice(1).join(" ");
+		if (!body && !isAvatar)
+			return message.reply(getLang("missingText"));
+
+		return sendEffect({ api, event, message, effect, body, getLang });
+	},
+
+	// Chat mode: works in every chat when a message starts with an effect name
+	onChat: async function ({ api, event, message, getLang }) {
+		if (!event.body) return;
+		if (event.senderID == api.getCurrentUserID()) return;
+
+		const parts = event.body.trim().split(/\s+/);
+		const effect = parts[0].toLowerCase();
+		if (!effectNames.includes(effect)) return;
+
+		const isAvatar = effect.startsWith("avatar_");
+		const body = parts.slice(1).join(" ");
+		if (!body && !isAvatar) return;
+
+		return sendEffect({ api, event, message, effect, body, getLang });
+	}
+};
