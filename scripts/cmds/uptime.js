@@ -1,102 +1,117 @@
 const os = require("os");
 
+// ---------- Avatar effect helpers ----------
+const avatarEffects = ["avatar_love", "avatar_anger", "avatar_laugh", "avatar_cry"];
+const withEffect = (body) => ({
+  body,
+  effect: avatarEffects[Math.floor(Math.random() * avatarEffects.length)]
+});
+
+// Sends with effect; falls back to a plain message if the effect fails
+const sendFx = async (message, body) => {
+  try {
+    return await message.reply(withEffect(body));
+  } catch (e) {
+    try {
+      return await message.reply(body);
+    } catch (e2) {
+      return null;
+    }
+  }
+};
+
+// ---------- Look helpers ----------
+const bar = (percent, size = 12) => {
+  const filled = Math.round((percent / 100) * size);
+  return "█".repeat(filled) + "░".repeat(size - filled);
+};
+
+const statusIcon = (p) => (p < 60 ? "🟢" : p < 85 ? "🟡" : "🔴");
+
+const formatUptime = (sec) => {
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return `${d}d ${h}h ${m}m ${s}s`;
+};
+
 module.exports = {
-	config: {
-		name: "uptime",
-		aliases: ["up", "runtime", "status"],
-		version: "1.0",
-		author: "Neoaz 🐊",
-		countDown: 5,
-		role: 0,
-		description: {
-			en: "show how long the bot has been running and its system stats"
-		},
-		category: "info",
-		guide: {
-			en: "{pn}"
-		}
-	},
+  config: {
+    name: "uptime",
+    aliases: ["up", "upt", "status"],
+    version: "3.0",
+    author: "xnil6x",
+    role: 0,
+    shortDescription: "Show bot uptime & system stats",
+    longDescription: "Stylish uptime card with RAM/CPU bars, ping, prefix, threads and commands.",
+    category: "system",
+    guide: "{pn}"
+  },
 
-	langs: {
-		en: {
-			format: "╭─────────────⭓"
-				+ "\n│ ⏱️ UPTIME"
-				+ "\n├─────⭔"
-				+ "\n│ %1"
-				+ "\n│ Days: %2 | Hours: %3"
-				+ "\n│ Minutes: %4 | Seconds: %5"
-				+ "\n├─────⭔"
-				+ "\n│ 💻 SYSTEM"
-				+ "\n│ CPU: %6 (%7 cores)"
-				+ "\n│ RAM: %8 / %9 (%10%)"
-				+ "\n│ Platform: %11 %12"
-				+ "\n│ Node: %13"
-				+ "\n├─────⭔"
-				+ "\n│ 🐑 Bot: %14"
-				+ "\n│ 🧩 Commands: %15"
-				+ "\n│ 👥 Users: %16"
-				+ "\n│ 💬 Threads: %17"
-				+ "\n╰─────────────⭓"
-		}
-	},
+  onStart: async function ({ message, threadsData }) {
+    const start = Date.now();
 
-	onStart: async function ({ message, api, event, getLang }) {
-		const avatarEffects = ["avatar_love", "avatar_anger", "avatar_laugh", "avatar_cry"];
-		const startTime = (global.GoatBot && global.GoatBot.startTime) || (Date.now() - process.uptime() * 1000);
+    // Uptime
+    const uptimeString = formatUptime(process.uptime());
 
-		const uptimeMs = Date.now() - startTime;
-		const totalSec = Math.floor(uptimeMs / 1000);
-		const days = Math.floor(totalSec / 86400);
-		const hours = Math.floor((totalSec % 86400) / 3600);
-		const minutes = Math.floor((totalSec % 3600) / 60);
-		const seconds = totalSec % 60;
+    // System info
+    const cpus = os.cpus();
+    const cpu = (cpus[0] && cpus[0].model ? cpus[0].model : "Unknown").replace(/\s+/g, " ").trim();
+    const cores = cpus.length;
+    const load = os.loadavg()[0];
+    const cpuPercent = Math.min(100, Math.round((load / cores) * 100)) || 0;
 
-		const cpus = os.cpus();
-		const cpuModel = (cpus[0] && cpus[0].model || "Unknown").trim();
-		const cores = cpus.length;
+    // RAM (system)
+    const totalMem = os.totalmem() / 1024 / 1024;
+    const usedMem = totalMem - os.freemem() / 1024 / 1024;
+    const ramPercent = Math.round((usedMem / totalMem) * 100);
 
-		const totalMem = os.totalmem();
-		const freeMem = os.freemem();
-		const usedMem = totalMem - freeMem;
-		const memPercent = ((usedMem / totalMem) * 100).toFixed(1);
+    // RAM (bot process)
+    const botMem = process.memoryUsage().rss / 1024 / 1024;
 
-		const human = (bytes) => {
-			const units = ["B", "KB", "MB", "GB", "TB"];
-			let i = 0;
-			let value = bytes;
-			while (value >= 1024 && i < units.length - 1) {
-				value /= 1024;
-				i++;
-			}
-			return `${value.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
-		};
+    // Bot info (safe fallbacks so it never crashes)
+    const gb = global.GoatBot || {};
+    const prefix = (gb.config && gb.config.PREFIX) || "/";
+    const totalCommands = gb.commands ? gb.commands.size : "N/A";
 
-		const uptimeString = `${days}d ${hours}h ${minutes}m ${seconds}s`;
-		const botName = (global.GoatBot && global.GoatBot.config && global.GoatBot.config.nickNameBot) || "Goat Bot";
-		const commandCount = global.GoatBot && global.GoatBot.commands ? global.GoatBot.commands.size : 0;
-		const userCount = global.db && global.db.allUserData ? global.db.allUserData.length : 0;
-		const threadCount = global.db && global.db.allThreadData ? global.db.allThreadData.length : 0;
+    let totalThreads = "N/A";
+    try {
+      totalThreads = (await threadsData.getAll()).length;
+    } catch (e) {}
 
-		const body = getLang(
-			"format",
-			uptimeString, days, hours, minutes, seconds,
-			cpuModel, cores,
-			human(usedMem), human(totalMem), memPercent,
-			os.platform(), os.arch(),
-			process.version,
-			botName, commandCount, userCount, threadCount
-		);
+    const ping = Date.now() - start;
 
-		const effect = avatarEffects[Math.floor(Math.random() * avatarEffects.length)];
+    const body =
+`╭━━━━━━━━━━━━━━━━━━━━━━━╮
+   🐐  𝗚𝗢𝗔𝗧𝗕𝗢𝗧  𝗦𝗧𝗔𝗧𝗨𝗦
+╰━━━━━━━━━━━━━━━━━━━━━━━╯
 
-		api.setMessageReaction("⏳", event.messageID, () => { }, true);
-		try {
-			await message.reply({ body, effect });
-			api.setMessageReaction("✅", event.messageID, () => { }, true);
-		}
-		catch (err) {
-			api.setMessageReaction("❌", event.messageID, () => { }, true);
-			return message.reply(body);
-		}
-	}
+⏳ 𝗨𝗽𝘁𝗶𝗺𝗲
+   ➤ ${uptimeString}
+
+┏━━━━━ 💻 𝗦𝗬𝗦𝗧𝗘𝗠 ━━━━━┓
+┃ ⚙️ CPU    : ${cpu}
+┃ 🧵 Cores  : ${cores}
+┃ ${statusIcon(cpuPercent)} Load   : ${bar(cpuPercent)} ${cpuPercent}%
+┃ ${statusIcon(ramPercent)} RAM    : ${bar(ramPercent)} ${ramPercent}%
+┃ 📊 Used   : ${usedMem.toFixed(0)} / ${totalMem.toFixed(0)} MB
+┃ 🤖 Bot    : ${botMem.toFixed(1)} MB
+┃ 🖥️ OS     : ${os.platform()} (${os.arch()})
+┃ 🏷️ Host   : ${os.hostname()}
+┗━━━━━━━━━━━━━━━━━━━━┛
+
+┏━━━━━ 🤖 𝗕𝗢𝗧 ━━━━━┓
+┃ 🪄 Prefix   : ${prefix}
+┃ 🧩 Commands : ${totalCommands}
+┃ 🔢 Threads  : ${totalThreads}
+┃ 🧪 Node.js  : ${process.version}
+┃ 📶 Ping     : ${ping}ms
+┗━━━━━━━━━━━━━━━━┛
+
+👑 𝗗𝗲𝘃𝗲𝗹𝗼𝗽𝗲𝗿 : Ry Samir
+✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗯𝘆 𝗚𝗼𝗮𝘁𝗕𝗼𝘁`;
+
+    return sendFx(message, body);
+  }
 };
