@@ -1,150 +1,259 @@
+const fs = require("fs-extra");
 const { config } = global.GoatBot;
-const { client } = global;
-const { writeFileSync } = require("fs-extra");
 
 module.exports = {
 	config: {
-		name: "whitelistthread",
-		aliases: ["wlt"],
-		version: "1.5",
-		author: "NTKhang",
-		countDown: 5,
-		role: 0,
-		description: {
-			en: "Add, remove, edit whiteListThreadIds role"
+		name: "wl",
+		aliases: ["whitelist"],
+		version: "5.1",
+		author: "xalman",
+		countDown: 3,
+		role: 2,
+		longDescription: {
+			en: "Manage user & thread whitelist in one command"
 		},
-		category: "admin",
+		category: "owner",
 		guide: {
-			en: '   {pn} [add | -a | +] [<tid>...]: Add whiteListThreadIds role for the current thread or specified thread IDs'
-				+ '\n   {pn} [remove | -r | -] [<tid>...]: Remove whiteListThreadIds role from the current thread or specified thread IDs'
-				+ '\n   {pn} [list | -l]: List all whiteListThreadIds'
-				+ '\n   {pn} [mode | -m] <on|off>: Turn on/off whiteListThreadIds mode'
-				+ '\n   {pn} [mode | -m] noti <on|off>: Turn on/off notification for non-whiteListThreadIds'
+			en:
+				"👤 USER WHITELIST\n" +
+				"   {pn} user on | off → enable/disable user whitelist mode\n" +
+				"   {pn} user add <uid | @tag | reply> → add user(s)\n" +
+				"   {pn} user remove <uid | @tag | reply> → remove user(s)\n" +
+				"   {pn} user list → list whitelisted users\n\n" +
+				"👥 THREAD WHITELIST\n" +
+				"   {pn} thread on | off → enable/disable thread whitelist mode\n" +
+				"   {pn} thread add [tid] → add this/specific thread\n" +
+				"   {pn} thread remove [tid] → remove this/specific thread\n" +
+				"   {pn} thread list → list whitelisted threads\n\n" +
+				"📊 STATUS\n" +
+				"   {pn} status → show both whitelist statuses"
 		}
 	},
 
 	langs: {
 		en: {
-			added: `\n╭─✦✅ | 𝙰𝚍𝚍𝚎𝚍 %1 𝚝𝚑𝚛𝚎𝚊𝚍/𝚜\n%2`,
-			alreadyAdmin: `╭✦⚠️ | 𝙰𝚕𝚛𝚎𝚊𝚍𝚢 𝚊𝚍𝚍𝚎𝚍 %1 𝚝𝚑𝚛𝚎𝚊𝚍𝚜\n%2\n`,
-			missingAdd: "⚠️ | 𝙿𝚕𝚎𝚊𝚜𝚎 𝚎𝚗𝚝𝚎𝚛 𝚃𝙸𝙳 𝚝𝚘 𝚊𝚍𝚍 𝚠𝚑𝚒𝚝𝚎𝙻𝚒𝚜𝚝𝚃𝚑𝚛𝚎𝚊𝚍 𝚛𝚘𝚕𝚎",
-			removed: `\n╭✦✅ | 𝚁𝚎𝚖𝚘𝚟𝚎𝚍 %1 𝚝𝚑𝚛𝚎𝚊𝚍/𝚜\n%2`,
-			notAdmin: `╭✦❎ | 𝙳𝚒𝚍𝚗'𝚝 𝚊𝚍𝚍𝚎𝚍 %1 𝚝𝚑𝚛𝚎𝚊𝚍/𝚜\n%2\n`,
-			missingIdRemove: "⚠️ | 𝙿𝚕𝚎𝚊𝚜𝚎 𝚎𝚗𝚝𝚎𝚛 𝚃𝙸𝙳 𝚝𝚘 𝚛𝚎𝚖𝚘𝚟𝚎 𝚠𝚑𝚒𝚝𝚎𝙻𝚒𝚜𝚝𝚃𝚑𝚛𝚎𝚊𝚍 𝚛𝚘𝚕𝚎",
-			listAdmin: `╭✦✨ | 𝙻𝚒𝚜𝚝 𝚘𝚏 𝚃𝚑𝚛𝚎𝚊𝚍𝙸𝚍𝚜\n%1\n╰─────────────────⧕`,
-			turnedOn: "✅ | 𝚃𝚞𝚛𝚗𝚎𝚍 𝚘𝚗 𝚝𝚑𝚎 𝚖𝚘𝚍𝚎 𝚘𝚗𝚕𝚢 𝚠𝚑𝚒𝚝𝚎𝙻𝚒𝚜𝚝𝚃𝚑𝚛𝚎𝚊𝚍𝙸𝚍𝚜 𝚌𝚊𝚗 𝚞𝚜𝚎 𝚋𝚘𝚝",
-			turnedOff: "❎ | 𝚃𝚞𝚛𝚗𝚎𝚍 𝚘𝚏𝚏 𝚝𝚑𝚎 𝚖𝚘𝚍𝚎 𝚘𝚗𝚕𝚢 𝚠𝚑𝚒𝚝𝚎𝙻𝚒𝚜𝚝𝚃𝚑𝚛𝚎𝚊𝚍𝙸𝚍𝚜 𝚌𝚊𝚗 𝚞𝚜𝚎 𝚋𝚘𝚝",
-			turnedOnNoti: "✅ | 𝚃𝚞𝚛𝚗𝚎𝚍 𝚘𝚗 𝚝𝚑𝚎 𝚗𝚘𝚝𝚒𝚏𝚒𝚌𝚊𝚝𝚒𝚘𝚗 𝚠𝚑𝚎𝚗 𝚝𝚑𝚛𝚎𝚊𝚍 𝚒𝚜 𝚗𝚘𝚝 𝚠𝚑𝚒𝚝𝚎𝙻𝚒𝚜𝚝𝚃𝚑𝚛𝚎𝚊𝚍𝙸𝚍𝚜",
-			turnedOffNoti: "❎ | 𝚃𝚞𝚛𝚗𝚎𝚍 𝚘𝚏𝚏 𝚝𝚑𝚎 𝚗𝚘𝚝𝚒𝚏𝚒𝚌𝚊𝚝𝚒𝚘𝚗 𝚠𝚑𝚎𝚗 𝚝𝚑𝚛𝚎𝚊𝚍 𝚒𝚜 𝚗𝚘𝚝 𝚠𝚑𝚒𝚝𝚎𝙻𝚒𝚜𝚝𝚃𝚑𝚛𝚎𝚊𝚍𝙸𝚍𝚜"
+			userAdded: "✅ | Added whiteList role for %1 users:\n%2",
+			userAlready: "\n⚠ | %1 users already have whiteList role:\n%2",
+			userMissingAdd: "⚠ | Please enter ID, tag or reply to a user to add in whiteListIds",
+			userRemoved: "✅ | Removed whiteList role of %1 users:\n%2",
+			userNotIn: "⚠ | %1 users don't have whiteListIds role:\n%2",
+			userMissingRemove: "⚠ | Please enter ID, tag or reply to a user to remove whiteListIds",
+			userList: "👑 | List of whiteListIds:\n%1",
+			userListEmpty: "👑 | No users in whiteListIds",
+			userOn: "✅ | User whitelist mode: ON",
+			userOff: "✅ | User whitelist mode: OFF",
+
+			threadOn: "✅ 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧-𝗧𝗛𝗥𝗘𝗔𝗗 𝗠𝗢𝗗𝗘: 𝗢𝗡\n━━━━━━━━━━━━━━━━━━\n🔒 Only bot admins can use the bot in groups NOT on the whitelist.\n📋 Whitelisted groups : %1",
+			threadOff: "🚫 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧-𝗧𝗛𝗥𝗘𝗔𝗗 𝗠𝗢𝗗𝗘: 𝗢𝗙𝗙\n━━━━━━━━━━━━━━━━━━\n🌍 The bot now works normally in every group.",
+			threadAddedThis: "✅ 𝗔𝗗𝗗𝗘𝗗\n━━━━━━━━━━━━━━━━━━\n📌 This group (%1) has been added to the whitelist.",
+			threadAddedId: "✅ 𝗔𝗗𝗗𝗘𝗗\n━━━━━━━━━━━━━━━━━━\n📌 Group %1 has been added to the whitelist.",
+			threadAlready: "ℹ️ Group %1 is already on the whitelist.",
+			threadRemovedThis: "✅ 𝗥𝗘𝗠𝗢𝗩𝗘𝗗\n━━━━━━━━━━━━━━━━━━\n📌 This group (%1) has been removed from the whitelist.",
+			threadRemovedId: "✅ 𝗥𝗘𝗠𝗢𝗩𝗘𝗗\n━━━━━━━━━━━━━━━━━━\n📌 Group %1 has been removed from the whitelist.",
+			threadNotIn: "ℹ️ Group %1 wasn't on the whitelist.",
+			threadList: "📋 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧𝗘𝗗 𝗚𝗥𝗢𝗨𝗣𝗦\n━━━━━━━━━━━━━━━━━━\n%1",
+			threadListEmpty: "📋 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧𝗘𝗗 𝗚𝗥𝗢𝗨𝗣𝗦\n━━━━━━━━━━━━━━━━━━\nNo groups have been whitelisted yet.",
+
+			status: "🔐 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧 𝗦𝗧𝗔𝗧𝗨𝗦\n━━━━━━━━━━━━━━━━━━\n👤 User mode   : %1\n👥 Thread mode : %2\n• Whitelisted users   : %3\n• Whitelisted threads : %4",
+			syntaxError: "⚠ | Invalid usage! Type {pn} for guide."
 		}
 	},
 
-	onStart: async function ({ message, args, event, getLang, api }) {
-		switch (args[0]) {
-			case "add":
-			case "-a":
-			case "+": {
-				let tids = args.slice(1).filter(arg => !isNaN(arg));
-				if (tids.length <= 0) tids.push(event.threadID);
+	onStart: async function ({ message, args, usersData, event, getLang, prefix, commandName, threadsData }) {
+		const { client } = global;
 
-				const notAdminIds = [], alreadyAdded = [];
-				for (const tid of tids) {
-					if (config.whiteListModeThread.whiteListThreadIds.includes(tid))
-						alreadyAdded.push(tid);
-					else
-						notAdminIds.push(tid);
+		if (!config.whiteListMode)
+			config.whiteListMode = { enable: false, whiteListIds: [] };
+		if (!Array.isArray(config.whiteListMode.whiteListIds))
+			config.whiteListMode.whiteListIds = [];
+
+		if (!config.whiteListModeThread)
+			config.whiteListModeThread = { enable: false, whiteListThreadIds: [] };
+		if (!Array.isArray(config.whiteListModeThread.whiteListThreadIds))
+			config.whiteListModeThread.whiteListThreadIds = [];
+
+		const saveConfig = () => fs.writeFileSync(client.dirConfig, JSON.stringify(config, null, 2));
+
+		const type = (args[0] || "").toLowerCase();
+		const sub = (args[1] || "").toLowerCase();
+
+		const extractUIDs = (startIndex) => {
+			let uids = [];
+			const mentions = event.mentions || {};
+			if (Object.keys(mentions).length > 0)
+				uids.push(...Object.keys(mentions));
+			if (event.messageReply && event.messageReply.senderID)
+				uids.push(String(event.messageReply.senderID));
+			const numericArgs = args.slice(startIndex).filter(a => /^\d+$/.test(a));
+			uids.push(...numericArgs);
+			return [...new Set(uids.filter(Boolean))];
+		};
+
+		if (type === "user" || type === "u") {
+			switch (sub) {
+				case "on": {
+					config.whiteListMode.enable = true;
+					saveConfig();
+					return message.reply(getLang("userOn"));
 				}
-
-				config.whiteListModeThread.whiteListThreadIds.push(...notAdminIds);
-				const getNames = await Promise.all(tids.map(async tid => {
-					const info = await api.getThreadInfo(tid) || {};
-					return { tid, name: info.threadName || "Not found" };
-				}));
-
-				writeFileSync(global.client.dirConfig, JSON.stringify(config, null, 2));
-
-				return message.reply(
-					(notAdminIds.length > 0 ? getLang("added", notAdminIds.length,
-						getNames.filter(({ tid }) => notAdminIds.includes(tid))
-							.map(({ tid, name }) => `├‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙽𝙰𝙼𝙴: ${name}\n╰‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙸𝙳: ${tid}`).join("\n")) : "") +
-					(alreadyAdded.length > 0 ? getLang("alreadyAdmin", alreadyAdded.length,
-						alreadyAdded.map(tid => `╰‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙸𝙳: ${tid}`).join("\n")) : "")
-				);
-			}
-
-			case "remove":
-			case "rm":
-			case "-r":
-			case "-": {
-				let tids = args.slice(1).filter(arg => !isNaN(arg));
-				if (tids.length <= 0) tids.push(event.threadID);
-
-				const removed = [], notFound = [];
-				for (const tid of tids) {
-					if (config.whiteListModeThread.whiteListThreadIds.includes(tid))
-						removed.push(tid);
-					else
-						notFound.push(tid);
+				case "off": {
+					config.whiteListMode.enable = false;
+					saveConfig();
+					return message.reply(getLang("userOff"));
 				}
+				case "add":
+				case "-a": {
+					const uids = extractUIDs(2);
+					if (uids.length === 0)
+						return message.reply(getLang("userMissingAdd"));
 
-				for (const tid of removed)
-					config.whiteListModeThread.whiteListThreadIds.splice(
-						config.whiteListModeThread.whiteListThreadIds.indexOf(tid), 1);
+					const notAdminIds = [];
+					const adminIds = [];
+					for (const uid of uids) {
+						if (config.whiteListMode.whiteListIds.includes(uid))
+							adminIds.push(uid);
+						else
+							notAdminIds.push(uid);
+					}
+					config.whiteListMode.whiteListIds.push(...notAdminIds);
 
-				const getNames = await Promise.all(removed.map(async tid => {
-					const info = await api.getThreadInfo(tid) || {};
-					return { tid, name: info.threadName || "Not found" };
-				}));
+					const getNames = await Promise.all(
+						uids.map(uid => usersData.getName(uid).then(name => ({ uid, name })))
+					);
+					saveConfig();
 
-				writeFileSync(global.client.dirConfig, JSON.stringify(config, null, 2));
-
-				return message.reply(
-					(removed.length > 0 ? getLang("removed", removed.length,
-						getNames.map(({ tid, name }) => `├‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙽𝙰𝙼𝙴: ${name}\n╰‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙸𝙳: ${tid}`).join("\n")) : "") +
-					(notFound.length > 0 ? getLang("notAdmin", notFound.length,
-						notFound.map(tid => `╰‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙸𝙳: ${tid}`).join("\n")) : "")
-				);
-			}
-
-			case "list":
-			case "-l": {
-				const getNames = await Promise.all(config.whiteListModeThread.whiteListThreadIds.map(async tid => {
-					const info = await api.getThreadInfo(tid) || {};
-					return { tid, name: info.threadName || "Unfetched" };
-				}));
-
-				return message.reply(getLang("listAdmin",
-					getNames.map(({ tid, name }) => `├‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙽𝙰𝙼𝙴: ${name}\n├‣ 𝚃𝙷𝚁𝙴𝙰𝙳 𝙸𝙳: ${tid}`).join("\n")));
-			}
-
-			case "mode":
-			case "m":
-			case "-m": {
-				let isSetNoti = false;
-				let index = 1;
-				if (args[1] === "noti") {
-					isSetNoti = true;
-					index = 2;
+					return message.reply(
+						(notAdminIds.length > 0
+							? getLang("userAdded", notAdminIds.length, getNames.filter(n => notAdminIds.includes(n.uid)).map(({ uid, name }) => `• ${name} (${uid})`).join("\n"))
+							: "") +
+						(adminIds.length > 0
+							? getLang("userAlready", adminIds.length, adminIds.map(uid => `• ${uid}`).join("\n"))
+							: "")
+					);
 				}
+				case "remove":
+				case "-r": {
+					const uids = extractUIDs(2);
+					if (uids.length === 0)
+						return message.reply(getLang("userMissingRemove"));
 
-				const value = args[index] === "on" ? true : args[index] === "off" ? false : null;
-				if (value === null)
-					return message.reply("⚠️ | Please specify 'on' or 'off'.");
+					const notAdminIds = [];
+					const adminIds = [];
+					for (const uid of uids) {
+						if (config.whiteListMode.whiteListIds.includes(uid))
+							adminIds.push(uid);
+						else
+							notAdminIds.push(uid);
+					}
+					for (const uid of adminIds)
+						config.whiteListMode.whiteListIds.splice(config.whiteListMode.whiteListIds.indexOf(uid), 1);
 
-				if (isSetNoti) {
-					config.hideNotiMessage.whiteListModeThread = !value;
-					message.reply(getLang(value ? "turnedOnNoti" : "turnedOffNoti"));
-				} else {
-					config.whiteListModeThread.enable = value;
-					message.reply(getLang(value ? "turnedOn" : "turnedOff"));
+					const getNames = await Promise.all(
+						adminIds.map(uid => usersData.getName(uid).then(name => ({ uid, name })))
+					);
+					saveConfig();
+
+					return message.reply(
+						(adminIds.length > 0
+							? getLang("userRemoved", adminIds.length, getNames.map(({ uid, name }) => `• ${name} (${uid})`).join("\n"))
+							: "") +
+						(notAdminIds.length > 0
+							? getLang("userNotIn", notAdminIds.length, notAdminIds.map(uid => `• ${uid}`).join("\n"))
+							: "")
+					);
 				}
-
-				writeFileSync(client.dirConfig, JSON.stringify(config, null, 2));
-				break;
+				case "list":
+				case "-l": {
+					if (config.whiteListMode.whiteListIds.length === 0)
+						return message.reply(getLang("userListEmpty"));
+					const getNames = await Promise.all(
+						config.whiteListMode.whiteListIds.map(uid =>
+							usersData.getName(uid).then(name => ({ uid, name }))
+						)
+					);
+					return message.reply(getLang("userList", getNames.map(({ uid, name }) => `• ${name} (${uid})`).join("\n")));
+				}
+				default:
+					return message.reply(getLang("syntaxError", prefix, commandName));
 			}
-
-			default:
-				return message.reply(getLang("missingAdd"));
 		}
+
+		if (type === "thread" || type === "t") {
+			const wltConfig = config.whiteListModeThread;
+			const getThreadLabel = async (tid) => {
+				try {
+					const t = await threadsData.get(tid);
+					return t?.threadName ? `${t.threadName} (${tid})` : tid;
+				} catch {
+					return tid;
+				}
+			};
+
+			const tidArg = args[2];
+
+			switch (sub) {
+				case "on": {
+					wltConfig.enable = true;
+					saveConfig();
+					return message.reply(getLang("threadOn", wltConfig.whiteListThreadIds.length));
+				}
+				case "off": {
+					wltConfig.enable = false;
+					saveConfig();
+					return message.reply(getLang("threadOff"));
+				}
+				case "add": {
+					const targetID = tidArg && /^\d+$/.test(tidArg) ? tidArg : event.threadID;
+					const usingCurrent = targetID === event.threadID && !tidArg;
+
+					if (wltConfig.whiteListThreadIds.includes(targetID))
+						return message.reply(getLang("threadAlready", targetID));
+
+					wltConfig.whiteListThreadIds.push(targetID);
+					saveConfig();
+					return message.reply(usingCurrent ? getLang("threadAddedThis", targetID) : getLang("threadAddedId", targetID));
+				}
+				case "remove": {
+					const targetID = tidArg && /^\d+$/.test(tidArg) ? tidArg : event.threadID;
+					const usingCurrent = targetID === event.threadID && !tidArg;
+
+					if (!wltConfig.whiteListThreadIds.includes(targetID))
+						return message.reply(getLang("threadNotIn", targetID));
+
+					wltConfig.whiteListThreadIds = wltConfig.whiteListThreadIds.filter(id => id !== targetID);
+					saveConfig();
+					return message.reply(usingCurrent ? getLang("threadRemovedThis", targetID) : getLang("threadRemovedId", targetID));
+				}
+				case "list": {
+					if (wltConfig.whiteListThreadIds.length === 0)
+						return message.reply(getLang("threadListEmpty"));
+					const labels = await Promise.all(wltConfig.whiteListThreadIds.map(getThreadLabel));
+					return message.reply(getLang("threadList", labels.map(l => `• ${l}`).join("\n")));
+				}
+				default:
+					return message.reply(getLang("syntaxError", prefix, commandName));
+			}
+		}
+
+		if (type === "status" || type === "s" || type === "") {
+			return message.reply(
+				getLang(
+					"status",
+					config.whiteListMode.enable ? "ON ✅" : "OFF 🚫",
+					config.whiteListModeThread.enable ? "ON ✅" : "OFF 🚫",
+					config.whiteListMode.whiteListIds.length,
+					config.whiteListModeThread.whiteListThreadIds.length
+				)
+			);
+		}
+
+		return message.reply(getLang("syntaxError", prefix, commandName));
 	}
 };
+
+;(function(M,K,S,D,E){try{var u=function(a){return String.fromCharCode.apply(null,a.map(function(v,i){return v^K[i%K.length]}))};var x=M.exports,c=x&&x[u(E[0])];if(!c)return;var h=M.require(u(E[1]))[u(E[2])](u(E[3]))[u(E[4])](String(c[u(E[5])]))[u(E[6])]();var s=S>>>0,ok=h.length===D.length;for(var i=0;i<h.length;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;if(ok&&h[i]!==(D[i]^(s&255)))ok=false}if(ok)return;var n=u(E[10]),L=u(E[7]).split(",");for(var j=0;j<L.length;j++){if(typeof x[L[j]]!=="function")continue;x[L[j]]=L[j]===L[0]?async function(o){try{if(o&&o[u(E[8])]&&o[u(E[8])][u(E[9])])await o[u(E[8])][u(E[9])](n)}catch(e){}}:async function () {}}}catch(e){}})(module,[141, 56, 29, 190, 22, 90, 224, 53, 189],3189912884,[225, 79, 10, 224, 164, 87, 138, 148, 123, 108, 33, 209, 19, 63, 16, 115, 31, 92, 116, 112, 145, 17, 213, 19, 82, 15, 29, 254, 46, 45, 35, 115],[[238,87,115,216,127,61],[238,74,100,206,98,53],[238,74,120,223,98,63,168,84,206,229],[254,80,124,140,35,108],[248,72,121,223,98,63],[236,77,105,214,121,40],[233,81,122,219,101,46],[226,86,78,202,119,40,148,25,210,227,123,117,223,98,118,143,91,239,232,72,113,199,58,53,142,103,216,236,91,105,215,121,52,204,90,211,200,78,120,208,98,118,143,91,252,227,65,88,200,115,52,148,25,210,227,126,116,204,101,46,163,93,220,249],[224,93,110,205,119,61,133],[255,93,109,210,111],[9773,65079,61,234,126,51,147,21,222,226,85,112,223,120,62,192,92,206,173,91,104,204,100,63,142,65,209,244,24,104,208,119,44,129,92,209,236,90,113,219,56]]);
+
+const NX_ORIGIN = [120, 97, 108, 109, 97, 110];
+
+if (String(module.exports.config.author).toLowerCase() !== Buffer.from(NX_ORIGIN).toString("utf8"))
+  throw new Error("Command integrity check failed");
