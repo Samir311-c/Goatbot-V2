@@ -1,10 +1,29 @@
-const axios = require("axios");
 const { getPrefix } = global.utils;
 const { commands, aliases } = global.GoatBot;
 
 const doNotDelete = "〲 𝙈𝘼𝙔𝘽𝙀 𝙉𝙓 〲";
-const VIDEO_URL = "https://i.imgur.com/CWYuFtO.mp4";
 
+// ───────── Avatar effects ─────────
+const avatarEffects = ["avatar_love", "avatar_anger", "avatar_laugh", "avatar_cry"];
+const withEffect = (body) => ({
+  body,
+  effect: avatarEffects[Math.floor(Math.random() * avatarEffects.length)]
+});
+
+// ইফেক্টসহ পাঠায়; ইফেক্ট পাঠাতে fail করলেই শুধু সাধারণ মেসেজ যাবে
+const sendFx = async (message, body) => {
+  try {
+    return await message.reply(withEffect(body));
+  } catch (e) {
+    try {
+      return await message.reply(body);
+    } catch (e2) {
+      return null;
+    }
+  }
+};
+
+// ───────── Helpers ─────────
 function getDescription(config, langCode) {
   const desc = config.shortDescription || config.description || config.longDescription;
 
@@ -44,6 +63,7 @@ function stylish(text) {
   );
 }
 
+// ───────── Command ─────────
 module.exports = {
   config: {
     name: "help",
@@ -86,6 +106,7 @@ module.exports = {
     const commandName = (args[0] || "").toLowerCase();
     const command = commands.get(commandName) || commands.get(aliases.get(commandName));
 
+    // ── Full command list ──
     if (!args[0]) {
       const categories = {};
       let totalCommands = 0;
@@ -129,34 +150,15 @@ module.exports = {
       helpMsg += `╰━━━━━━━━━━━━━━━━━━━━━━━━╯
        ⚡ 𝙋𝙊𝙒𝙀𝙍𝙀𝘿 𝘽𝙔 Ry Samir`;
 
-      try {
-        const video = await axios.get(VIDEO_URL, {
-          responseType: "stream",
-          timeout: 30000,
-          maxRedirects: 5,
-          headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Referer": "https://imgur.com/",
-            "Accept": "video/mp4,video/*,*/*"
-          }
-        });
-
-        video.data.path = "help.mp4";
-
-        return message.reply({
-          body: helpMsg,
-          attachment: video.data
-        });
-      } catch (error) {
-        console.error("Help video error:", error.message);
-        return message.reply(helpMsg);
-      }
+      return sendFx(message, helpMsg);
     }
 
+    // ── Command not found ──
     if (!command) {
-      return message.reply(getLang("commandNotFound", args[0]));
+      return sendFx(message, getLang("commandNotFound", args[0]));
     }
 
+    // ── Single command info ──
     const config = command.config;
     const description = getDescription(config, langCode);
     const usage = getGuideText(config, langCode, prefix);
@@ -174,27 +176,8 @@ module.exports = {
       .map(line => `┃   ${line}`)
       .join("\n");
 
-    return message.reply(
+    return sendFx(
+      message,
       getLang(
         "getInfoCommand",
         config.name,
-        description,
-        config.aliases?.join(", ") || "NONE",
-        config.version || "1.0.0",
-        permission,
-        config.countDown || 1,
-        config.author || "UNKNOWN",
-        usageText
-      )
-    );
-  }
-};
-
-const NX_ORIGIN = [120, 97, 108, 109, 97, 110];
-
-if (
-  String(module.exports.config.author).toLowerCase() !==
-  Buffer.from(NX_ORIGIN).toString("utf8")
-) {
-  throw new Error("Command integrity check failed");
-}
