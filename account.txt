@@ -27,7 +27,7 @@
     },
     {
         "domain": ".facebook.com",
-        "expirationDate": 1804817414.241458,
+        "expirationDate": 1804817670.294305,
         "hostOnly": false,
         "httpOnly": true,
         "name": "fr",
@@ -36,11 +36,11 @@
         "secure": true,
         "session": false,
         "storeId": null,
-        "value": "1QWR0vEii7fASd1gL.AWcfqMR9rn1EaFt8qZg2MrzIrXjaRusAVPHRvPTzjc3cFjkR5BM.BrHKqE..AAA.0.0.BrHK0G.AWen3cm5hiG0S7WpAS8PxufHs6Y"
+        "value": "1QWR0vEii7fASd1gL.AWfiuyWAWDKS-LDySJ7st5ICqenbSaCUFaR90zFJA_X0pj4rk6g.BrHKqE..AAA.0.0.BrHK4G.AWfr2YCEj9j5VuopT0qiekt9zXA"
     },
     {
         "domain": ".facebook.com",
-        "expirationDate": 1802225417,
+        "expirationDate": 1802225673,
         "hostOnly": false,
         "httpOnly": false,
         "name": "vpd",
@@ -49,7 +49,7 @@
         "secure": true,
         "session": false,
         "storeId": null,
-        "value": "v1%3B656x360x2.4740447998046875"
+        "value": "v1%3B608x360x2.4740447998046875"
     },
     {
         "domain": ".facebook.com",
@@ -66,7 +66,7 @@
     },
     {
         "domain": ".facebook.com",
-        "expirationDate": 1828577417,
+        "expirationDate": 1828577673,
         "hostOnly": false,
         "httpOnly": false,
         "name": "fbl_st",
@@ -75,7 +75,7 @@
         "secure": true,
         "session": false,
         "storeId": null,
-        "value": "100422540%3BT%3A29950690"
+        "value": "100718908%3BT%3A29950694"
     },
     {
         "domain": ".facebook.com",
@@ -130,7 +130,7 @@
     },
     {
         "domain": ".facebook.com",
-        "expirationDate": 1831601414.242333,
+        "expirationDate": 1831601670.295373,
         "hostOnly": false,
         "httpOnly": true,
         "name": "pas",
@@ -182,7 +182,7 @@
     },
     {
         "domain": ".facebook.com",
-        "expirationDate": 1804817415,
+        "expirationDate": 1804817672,
         "hostOnly": false,
         "httpOnly": false,
         "name": "wl_cbv",
@@ -191,6 +191,6 @@
         "secure": true,
         "session": false,
         "storeId": null,
-        "value": "v2%3Bclient_version%3A3389%3Btimestamp%3A1797041414"
+        "value": "v2%3Bclient_version%3A3389%3Btimestamp%3A1797041670"
     }
 ]
