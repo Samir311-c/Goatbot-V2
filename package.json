@@ -39,10 +39,10 @@
     "ws3-fca": "^3.5.2"
   },
   "scripts": {
-    "start": "node index.js",
+    "start": "node patch-ws3-effect.js && node index.js",
     "dev": "cross-env NODE_ENV=development node index.js",
     "prod": "cross-env NODE_ENV=production node index.js",
-    "postinstall": "node patch-ws3-effect.js"
+    "postinstall": "node patch-ws3-effect.js || true"
   },
   "author": "NTKhang",
   "license": "MIT",
