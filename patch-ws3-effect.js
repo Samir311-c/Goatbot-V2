@@ -16,11 +16,12 @@ function patch(rel, fn) {
 }
 
 patch("node_modules/ws3-fca/src/deltas/apis/mqtt/sendMessageMqtt.js", s => {
-  if (s.includes("RY_EFFECT_PATCH")) return s;
+  if (s.includes("RY_EFFECT_PATCH_V2")) return s;
+  if (s.includes("RY_EFFECT_PATCH")) return s.replace("payload.send_type = 9;","payload.send_type = 9; payload.source = 65556; // RY_EFFECT_PATCH_V2");
   return s.replace(
     `      if (msg.attachment) {
         payload.send_type = 3;`,
-    `      // RY_EFFECT_PATCH
+    `      // RY_EFFECT_PATCH_V2
       if (msg.effect) {
         const IDS = { love: 1, gift_wrap: 2, celebration: 3, fire: 4, halloween: 4, nom_nom_dash: 3, new_years: 3, valentines_day: 1, anti_valentines: 4, avatar_love: 1000, avatar_anger: 1001, avatar_laugh: 1002, avatar_cry: 1003 };
         const NAMES = { 1000: "AVATAR_LOVE", 1001: "AVATAR_ANGER", 1002: "AVATAR_LAUGH", 1003: "AVATAR_CRY" };
