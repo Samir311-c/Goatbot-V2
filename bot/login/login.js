@@ -671,6 +671,31 @@ async function startBot(loginWithEmail) {
 				return Promise.resolve(run).then(data => { done(null, data); return data; }).catch(err => { done(err); throw err; });
 			};
 		}
+		// RY_WS3_USERINFO_WRAPPER: ws3 single id-te user object dey,
+		// GoatBot chay { [userID]: user }. Na mille usersData name error dey.
+		{
+			const _gui = api.getUserInfo.bind(api);
+			api.getUserInfo = async function (id, ...rest) {
+				const cb = rest.find(x => typeof x == "function");
+				try {
+					const data = await _gui(id);
+					let out;
+					if (Array.isArray(id)) {
+						out = {};
+						(Array.isArray(data) ? data : [data]).forEach((u, i) => { if (u) out[String(u.id || id[i])] = u; });
+					} else if (data && data[String(id)]) out = data;
+					else out = { [String(id)]: data || { id: String(id), name: "Facebook User", gender: 0, vanity: String(id) } };
+					if (cb) cb(null, out);
+					return out;
+				} catch (err) {
+					const ids = Array.isArray(id) ? id : [id];
+					const out = {};
+					ids.forEach(i => out[String(i)] = { id: String(i), name: "Facebook User", gender: 0, vanity: String(i) });
+					if (cb) cb(null, out);
+					return out;
+				}
+			};
+		}
 		global.GoatBot.botID = api.getCurrentUserID();
 		for (const m of ["createThemeAI","metaTheme","sendMusicSticker","bumpMessage","searchMusic","resolvePhotoUrl","refreshFb"]) if (typeof api[m] !== "function") api[m] = (...a) => { const cb = a.find(x => typeof x === "function"); if (cb) cb(new Error(m + " ei FCA te nai")); };
 			log.info("LOGIN FACEBOOK", getText('login', 'loginSuccess'));
