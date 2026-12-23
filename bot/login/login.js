@@ -669,18 +669,17 @@ async function startBot(loginWithEmail) {
 				const run = (async () => {
 					if (msg && typeof msg == "object" && msg.effect && _mqtt) {
 						console.log("[RY EFFECT]", msg.effect, "thread", threadID);
-						// Avatar effect-e character image attachment lage
-						if (String(msg.effect).startsWith("avatar_") && !msg.attachment && typeof api.ryUploadAttachment == "function") {
+						// Attachment stream hole age upload kore FBID bosao
+						if (msg.attachment && typeof api.ryUploadAttachment == "function") {
 							try {
-								if (!_avatarFbid) {
-									const res = await axios.get("https://ry-avatar-laugh.vercel.app/avatar.png", { responseType: "stream" });
-									const files = await api.ryUploadAttachment([res.data]);
-									const first = files && files[0];
-									_avatarFbid = first && (first.image_id || first.gif_id || first.file_id || Object.values(first)[0]);
-									console.log("[RY EFFECT] avatar image uploaded", !!_avatarFbid);
+								const atts = Array.isArray(msg.attachment) ? msg.attachment : [msg.attachment];
+								if (atts.some(a => a && typeof a.pipe == "function")) {
+									const files = await api.ryUploadAttachment(atts);
+									const fbids = files.map(x => x && (x.image_id || x.gif_id || x.file_id || Object.values(x)[0])).filter(Boolean);
+									console.log("[RY EFFECT] attachment uploaded", fbids.length);
+									if (fbids.length) msg = { ...msg, attachment: fbids };
 								}
-								if (_avatarFbid) msg = { ...msg, attachment: [_avatarFbid] };
-							} catch (e) { console.log("[RY EFFECT] avatar image fail", e.message); }
+							} catch (e) { console.log("[RY EFFECT] attachment fail", e.message); }
 						}
 						return _mqtt(msg, threadID, null);
 					}

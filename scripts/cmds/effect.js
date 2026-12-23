@@ -1,3 +1,45 @@
+
+// RY_AVATAR_EFFECT: Messenger avatar effect asol-e animated transparent
+// 400x400 image attachment, app nije banay. Bot-e same vabe compose kori.
+const RY_COLORS = { avatar_love: "#ff2e7e", avatar_anger: "#e62117", avatar_laugh: "#ff7a00", avatar_cry: "#1877f2" };
+async function ryAvatarGif(effect, text) {
+	const { createCanvas, loadImage } = require("canvas");
+	const GIFEncoder = require("gif-encoder-2");
+	const axios = require("axios");
+	const { Readable } = require("stream");
+	const res = await axios.get("https://ry-avatar-laugh.vercel.app/avatar.png", { responseType: "arraybuffer" });
+	const img = await loadImage(Buffer.from(res.data));
+	const S = 400, frames = 12;
+	const canvas = createCanvas(S, S);
+	const ctx = canvas.getContext("2d");
+	const enc = new GIFEncoder(S, S, "octree", true);
+	enc.setDelay(90); enc.setRepeat(0); enc.setTransparent(0x000000);
+	enc.start();
+	const words = String(text || " ").split(/\s+/);
+	const lines = []; let line = "";
+	for (const w of words) { if ((line + " " + w).trim().length > 16) { lines.push(line.trim()); line = w; } else line += " " + w; }
+	if (line.trim()) lines.push(line.trim());
+	const shown = lines.slice(0, 3);
+	for (let f = 0; f < frames; f++) {
+		ctx.clearRect(0, 0, S, S);
+		const bounce = Math.abs(Math.sin((f / frames) * Math.PI * 2)) * 26;
+		const iw = 310, ih = iw * (img.height / img.width || 1);
+		ctx.drawImage(img, (S - iw) / 2, bounce, iw, Math.min(ih, 300));
+		const bh = 64 + shown.length * 34, by = S - bh - 12;
+		ctx.fillStyle = RY_COLORS[effect] || "#e62117";
+		ctx.beginPath(); ctx.roundRect(28, by, S - 56, bh, 34); ctx.fill();
+		ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+		ctx.font = "bold 30px sans-serif";
+		shown.forEach((l, i) => ctx.fillText(l, S / 2, by + 46 + i * 34, S - 90));
+		enc.addFrame(ctx);
+	}
+	enc.finish();
+	const buf = enc.out.getData();
+	const stream = Readable.from(buf);
+	stream.path = "avatar-effect.gif";
+	return stream;
+}
+
 module.exports = {
 	config: {
 		name: "effect",
@@ -45,7 +87,12 @@ module.exports = {
 
 		api.setMessageReaction("⏳", event.messageID, () => { }, true);
 		try {
-			await message.reply({ body: body || " ", effect });
+			if (isAvatar) {
+				const gif = await ryAvatarGif(effect, body || " ");
+				await api.sendMessage({ body: "", attachment: gif, effect }, event.threadID);
+			} else {
+				await message.reply({ body: body || " ", effect });
+			}
 			api.setMessageReaction("✅", event.messageID, () => { }, true);
 		}
 		catch (err) {
