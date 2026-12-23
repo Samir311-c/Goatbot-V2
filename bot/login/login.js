@@ -666,7 +666,7 @@ async function startBot(loginWithEmail) {
 				if (typeof callback == "string" && !replyToMessage) { replyToMessage = callback; callback = null; }
 				const done = (err, data) => { if (typeof callback == "function") callback(err, data); };
 				const run = (msg && typeof msg == "object" && msg.effect && _mqtt)
-					? _mqtt(msg, threadID, replyToMessage || null)
+					? (console.log("[RY EFFECT]", msg.effect, "thread", threadID), _mqtt(msg, threadID, null))
 					: _send(msg, threadID, replyToMessage || undefined);
 				return Promise.resolve(run).then(data => { done(null, data); return data; }).catch(err => { done(err); throw err; });
 			};

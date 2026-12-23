@@ -28,7 +28,7 @@ patch("node_modules/ws3-fca/src/deltas/apis/mqtt/sendMessageMqtt.js", s => {
         if (eid) {
           payload.power_up_style = eid;
           if (eid >= 1000) {
-            payload.send_type = 9;
+            payload.send_type = 9; payload.source = 65556;
             let meta = {};
             try { meta = JSON.parse(payload.metadata_dataclass || "{}"); } catch (_) {}
             if (!meta.media_accessibility_metadata) meta.media_accessibility_metadata = { alt_text: null };
