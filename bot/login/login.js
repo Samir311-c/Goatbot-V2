@@ -662,12 +662,30 @@ async function startBot(loginWithEmail) {
 		{
 			const _send = api.sendMessage.bind(api);
 			const _mqtt = typeof api.sendMessageMqtt == "function" ? api.sendMessageMqtt.bind(api) : null;
+			let _avatarFbid = null;
 			api.sendMessage = function (msg, threadID, callback, replyToMessage) {
 				if (typeof callback == "string" && !replyToMessage) { replyToMessage = callback; callback = null; }
 				const done = (err, data) => { if (typeof callback == "function") callback(err, data); };
-				const run = (msg && typeof msg == "object" && msg.effect && _mqtt)
-					? (console.log("[RY EFFECT]", msg.effect, "thread", threadID), _mqtt(msg, threadID, null))
-					: _send(msg, threadID, replyToMessage || undefined);
+				const run = (async () => {
+					if (msg && typeof msg == "object" && msg.effect && _mqtt) {
+						console.log("[RY EFFECT]", msg.effect, "thread", threadID);
+						// Avatar effect-e character image attachment lage
+						if (String(msg.effect).startsWith("avatar_") && !msg.attachment && typeof api.ryUploadAttachment == "function") {
+							try {
+								if (!_avatarFbid) {
+									const res = await axios.get("https://ry-avatar-laugh.vercel.app/avatar.png", { responseType: "stream" });
+									const files = await api.ryUploadAttachment([res.data]);
+									const first = files && files[0];
+									_avatarFbid = first && (first.image_id || first.gif_id || first.file_id || Object.values(first)[0]);
+									console.log("[RY EFFECT] avatar image uploaded", !!_avatarFbid);
+								}
+								if (_avatarFbid) msg = { ...msg, attachment: [_avatarFbid] };
+							} catch (e) { console.log("[RY EFFECT] avatar image fail", e.message); }
+						}
+						return _mqtt(msg, threadID, null);
+					}
+					return _send(msg, threadID, replyToMessage || undefined);
+				})();
 				return Promise.resolve(run).then(data => { done(null, data); return data; }).catch(err => { done(err); throw err; });
 			};
 		}
