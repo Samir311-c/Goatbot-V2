@@ -12,7 +12,7 @@
   "antiInbox": false,
   "language": "en",
   "notesLanguage": "change to your language with ISO 639-1 code, available languages: vi (Vietnamese), en (English)",
-  "nickNameBot": "Danger😈",
+  "nickNameBot": "Danger\ud83d\ude08",
   "prefix": "~",
   "noprefix": {
     "enable": false,
@@ -20,7 +20,7 @@
   },
   "unsendOnReaction": {
     "enable": false,
-    "notes": "when enabled, a bot admin (role 2) reacting to a bot message with 😠 or 😡 makes the bot unsend that message."
+    "notes": "when enabled, a bot admin (role 2) reacting to a bot message with \ud83d\ude20 or \ud83d\ude21 makes the bot unsend that message."
   },
   "adminOnly": {
     "enable": false,
@@ -47,7 +47,7 @@
     "autoRefreshThreadInfoFirstTime": true,
     "notes": "(1) type selects 'json' or 'sqlite' or 'mongodb'. If you choose mongodb, enter uri connect mongodb in the uriMongodb section, instructions to get uri connect mongodb at: https://youtu.be/z1f9urHW5xY. I recommend using 'mongodb' or 'sqlite', json is not recommended because it is not stable. (2) when you set autoSyncWhenStart to true, the bot will automatically synchronize the data in the database when starting the bot, this will make the bot start slower. (3) when you set autoRefreshThreadInfoFirstTime to true, the bot will automatically refresh the thread information when get first message from the thread since starting the bot"
   },
-  "timeZone": "Asia/Ho_Chi_Minh",
+  "timeZone": "Asia/Dhaka",
   "credentials": {
     "gmailAccount": {
       "email": "",
@@ -155,5 +155,6 @@
     "notes": "Options passed to neokex-fca (npm). Docs: https://github.com/nkxVoid/FCA-META. autoReconnect re-dials the realtime socket after drops; keepAlive refreshes the session tokens on a timer; refreshCAT refreshes the crypto auth token before it expires.",
     "keepAlive": true,
     "refreshCAT": true
-  }
+  },
+  "vipUser": []
 }

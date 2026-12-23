@@ -163,3 +163,40 @@ module.exports = {
                         config.vipUser.splice(index, 1);
                         removed.push(uid);
                     }
+                    else
+                        notIn.push(uid);
+                }
+
+                const names = await getNames(uids);
+
+                if (global.client?.dirConfig) {
+                    writeFileSync(
+                        global.client.dirConfig,
+                        JSON.stringify(config, null, 2)
+                    );
+                }
+
+                const response =
+                    (removed.length
+                        ? getLang("removed", removed.length, fmt(removed, names))
+                        : "") +
+                    (notIn.length
+                        ? getLang("notIn", notIn.length, fmt(notIn, names))
+                        : "");
+
+                return sendFx(message, response.trim());
+            }
+
+            case "list": {
+                if (!config.vipUser.length)
+                    return sendFx(message, getLang("empty"));
+
+                const names = await getNames(config.vipUser.map(String));
+                return sendFx(message, getLang("list", fmt(config.vipUser.map(String), names)));
+            }
+
+            default:
+                return sendFx(message, getLang("missingAdd"));
+        }
+    }
+};

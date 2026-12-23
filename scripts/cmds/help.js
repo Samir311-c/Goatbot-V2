@@ -181,3 +181,14 @@ module.exports = {
       getLang(
         "getInfoCommand",
         config.name,
+        description,
+        (config.aliases || []).join(", ") || "none",
+        config.version || "1.0",
+        permission,
+        config.countDown || 0,
+        config.author || "unknown",
+        usageText || (prefix + config.name)
+      )
+    );
+  }
+};

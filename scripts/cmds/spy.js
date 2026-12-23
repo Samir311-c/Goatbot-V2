@@ -1,4 +1,4 @@
-
+/*
  * spy.js  -  Game Profile Card (animated GIF)
  * Author  : Zihad
  * Usage   : spy | spy @tag | spy <uid> | reply to someone + spy
@@ -18,7 +18,7 @@ const fs = require("fs-extra");
 const path = require("path");
 
 let GIFEncoder, GIF2;
-try { GIFEncoder = require("gifencoder"); } catch (e) { }
+GIFEncoder = null; // gif-encoder-2 used (gifencoder nested canvas fails on this host)
 try { GIF2 = require("gif-encoder-2"); } catch (e) { }
 
 const GAMES_L = [["quiz", "Quiz"], ["cartoon", "Cartoon"], ["waifu", "Waifu"], ["guess", "Guess"], ["slot", "Slot"], ["dice", "Dice"]];

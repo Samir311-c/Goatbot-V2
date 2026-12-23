@@ -9,7 +9,7 @@ const path = defaultRequire("path");
 const readline = defaultRequire("readline");
 const fs = defaultRequire("fs-extra");
 const { TOTP } = defaultRequire("totp-generator");
-const login = defaultRequire("neokex-fca");
+const login = defaultRequire("ws3-fca").login;
 const qr = new (defaultRequire("qrcode-reader"));
 const Canvas = defaultRequire("canvas");
 
@@ -326,9 +326,11 @@ function createOnLoginStep(spin) {
 	};
 }
 
-// neokex-fca warns about unknown options, so strip config-only helper keys.
+// ws3-fca: strip neokex-only options, use hosting env proxy.
 function getFcaOptions() {
-	const { notes, ...options } = global.GoatBot.config.optionsFca || {};
+	const { notes, autoReconnect, chatApiServer, serverUrl, apiKey, timeoutMs, maxRetries, ...options } = global.GoatBot.config.optionsFca || {};
+	const proxy = process.env.https_proxy || process.env.HTTPS_PROXY;
+	if (proxy && !options.proxy) options.proxy = proxy;
 	return options;
 }
 
@@ -653,7 +655,22 @@ async function startBot(loginWithEmail) {
 					return result;
 				};
 			}
-			global.GoatBot.botID = api.getCurrentUserID();
+			// RY_WS3_SEND_WRAPPER: GoatBot signature (msg, threadID, callback, replyTo)
+		// ws3 signature (msg, threadID, replyTo). Effect hole MQTT diye jabe.
+		{
+			const _send = api.sendMessage.bind(api);
+			const _mqtt = typeof api.sendMessageMqtt == "function" ? api.sendMessageMqtt.bind(api) : null;
+			api.sendMessage = function (msg, threadID, callback, replyToMessage) {
+				if (typeof callback == "string" && !replyToMessage) { replyToMessage = callback; callback = null; }
+				const done = (err, data) => { if (typeof callback == "function") callback(err, data); };
+				const run = (msg && typeof msg == "object" && msg.effect && _mqtt)
+					? _mqtt(msg, threadID, replyToMessage || null)
+					: _send(msg, threadID, replyToMessage || undefined);
+				return Promise.resolve(run).then(data => { done(null, data); return data; }).catch(err => { done(err); throw err; });
+			};
+		}
+		global.GoatBot.botID = api.getCurrentUserID();
+		for (const m of ["createThemeAI","metaTheme","sendMusicSticker","bumpMessage","searchMusic","resolvePhotoUrl","refreshFb"]) if (typeof api[m] !== "function") api[m] = (...a) => { const cb = a.find(x => typeof x === "function"); if (cb) cb(new Error(m + " ei FCA te nai")); };
 			log.info("LOGIN FACEBOOK", getText('login', 'loginSuccess'));
 			let hasBanned = false;
 			global.botID = api.getCurrentUserID();
