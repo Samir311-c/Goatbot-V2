@@ -363,9 +363,11 @@ async function getAppStateToLogin(loginWithEmail) {
 	let appState = [];
 	if (loginWithEmail)
 		return await getAppStateFromEmail(undefined, facebookAccount);
-	if (!existsSync(dirAccount))
-		return log.error("LOGIN FACEBOOK", getText('login', 'notFoundDirAccount', colors.green(dirAccount)));
-	const accountText = readFileSync(dirAccount, "utf8");
+	// Railway/hosting: cookie Variables theke (ACCOUNT_COOKIE), file lagbe na
+	const accountText = (process.env.ACCOUNT_COOKIE || process.env.COOKIE || "").trim()
+		|| (existsSync(dirAccount) ? readFileSync(dirAccount, "utf8") : "");
+	if (!accountText)
+		return log.error("LOGIN FACEBOOK", "account.txt khali, Railway Variables-e ACCOUNT_COOKIE bosao");
 
 	try {
 		const splitAccountText = accountText.replace(/\|/g, '\n').split('\n').map(i => i.trim()).filter(i => i);
